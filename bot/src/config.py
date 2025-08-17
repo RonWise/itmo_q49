@@ -21,4 +21,4 @@ REQUEST_TIMEOUT = 30  # таймаут запросов
 
 # Настройки бота
 MAX_MESSAGE_LENGTH = 4096
-MAX_HISTORY_LENGTH = 10
+MAX_HISTORY_LENGTH = 50

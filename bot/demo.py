@@ -10,7 +10,7 @@ import os
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
 
 from ai_assistant import AIAssistant
-from parser import ProgramParser
+from data_manager import get_data_manager
 import json
 
 def demo_bot_capabilities():
@@ -18,14 +18,13 @@ def demo_bot_capabilities():
     print("🤖 ДЕМОНСТРАЦИЯ ЧАТ-БОТА ИТМО\n")
     print("=" * 60)
     
-    # Загружаем данные
-    parser = ProgramParser()
-    programs_data = parser.load_programs_data()
+    # Загружаем данные через DataManager
+    data_manager = get_data_manager()
+    if not data_manager.load_data():
+        print("❌ Данные программ не найдены. Убедитесь, что файл data/programs_data.json существует.")
+        return
     
-    if not programs_data:
-        print("❌ Данные программ не найдены. Запускаем парсинг...")
-        programs_data = parser.parse_all_programs()
-        parser.save_programs_data(programs_data)
+    programs_data = data_manager.get_all_programs()
     
     ai_assistant = AIAssistant()
     
@@ -96,9 +95,9 @@ def demo_bot_capabilities():
     
     print("\n✅ Демонстрация завершена!")
     print("\n💡 Для запуска Telegram-бота используйте:")
-    print("   python main.py --bot-only")
-    print("\n💡 Для обновления данных используйте:")
-    print("   python main.py --parse-only")
+    print("   python main.py")
+    print("\n💡 Для обновления данных используйте основной парсер:")
+    print("   python parse_programs.py")
 
 if __name__ == "__main__":
     demo_bot_capabilities()

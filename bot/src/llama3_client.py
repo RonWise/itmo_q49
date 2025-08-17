@@ -167,13 +167,15 @@ class Llama3ClientSync:
     def analyze_programs(self, 
                         prompt: str, 
                         model: str = "llama3:8b-instruct-q4_0",
-                        user_background: str = "") -> Optional[str]:
+                        user_background: str = "",
+                        conversation_history: Optional[List[Dict[str, str]]] = None) -> Optional[str]:
         """Анализ программ магистратуры"""
         try:
             payload = {
                 "prompt": prompt,
                 "model": model,
-                "user_background": user_background
+                "user_background": user_background,
+                "conversation_history": conversation_history or []
             }
             
             response = self.client.post(f"{self.base_url}/analyze_programs", json=payload)

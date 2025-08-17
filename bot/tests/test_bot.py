@@ -9,29 +9,29 @@ import os
 # Добавляем путь к src в sys.path
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from parser import ProgramParser
+from data_manager import get_data_manager
 from ai_assistant import AIAssistant
 import json
 
-def test_parser():
-    """Тестирование парсера"""
-    print("🧪 Тестирование парсера...")
+def test_data_loading():
+    """Тестирование загрузки данных"""
+    print("🧪 Тестирование загрузки данных...")
     
-    parser = ProgramParser()
-    
-    # Тестируем парсинг одной программы
-    test_url = "https://abit.itmo.ru/program/master/ai"
-    print(f"Парсинг URL: {test_url}")
+    data_manager = get_data_manager()
     
     try:
-        data = parser.parse_program_info(test_url)
-        print(f"✅ Успешно получены данные:")
-        print(f"   - Название: {data.get('title', 'Не найдено')}")
-        print(f"   - Дисциплины: {len(data.get('subjects', []))}")
-        print(f"   - Выборные: {len(data.get('elective_subjects', []))}")
-        print(f"   - Требования: {len(data.get('requirements', []))}")
+        if data_manager.load_data():
+            programs_data = data_manager.get_all_programs()
+            print(f"✅ Успешно загружены данные:")
+            print(f"   - Программ: {len(programs_data)}")
+            for key, program in programs_data.items():
+                print(f"   - {key}: {program.get('title', 'Не найдено')}")
+                print(f"     Дисциплины: {len(program.get('subjects', []))}")
+                print(f"     Выборные: {len(program.get('elective_subjects', []))}")
+        else:
+            print("❌ Не удалось загрузить данные")
     except Exception as e:
-        print(f"❌ Ошибка при парсинге: {e}")
+        print(f"❌ Ошибка при загрузке данных: {e}")
 
 def test_ai_assistant():
     """Тестирование ИИ-ассистента"""
@@ -88,15 +88,15 @@ def test_full_workflow():
     """Тестирование полного рабочего процесса"""
     print("\n🧪 Тестирование полного процесса...")
     
-    parser = ProgramParser()
+    data_manager = get_data_manager()
     assistant = AIAssistant()
     
-    # Загружаем или парсим данные
-    programs_data = parser.load_programs_data()
-    if not programs_data:
-        print("Данные не найдены, запускаем парсинг...")
-        programs_data = parser.parse_all_programs()
-        parser.save_programs_data(programs_data)
+    # Загружаем данные
+    if not data_manager.load_data():
+        print("❌ Данные не найдены. Убедитесь, что файл data/programs_data.json существует.")
+        return
+    
+    programs_data = data_manager.get_all_programs()
     
     print(f"✅ Загружено {len(programs_data)} программ")
     
@@ -108,7 +108,7 @@ if __name__ == "__main__":
     print("🚀 Запуск тестов чат-бота ИТМО\n")
     
     try:
-        test_parser()
+        test_data_loading()
         test_ai_assistant()
         test_full_workflow()
         print("\n✅ Все тесты завершены успешно!")

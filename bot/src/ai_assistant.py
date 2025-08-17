@@ -4,6 +4,7 @@ from typing import Dict, List, Optional
 import logging
 from config import OPENAI_API_KEY
 from llama3_client import Llama3ClientSync
+from data_manager import get_data_manager
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -58,8 +59,13 @@ class AIAssistant:
         else:
             logger.warning("OPENAI_API_KEY не установлен. Используется только локальная логика.")
     
-    def analyze_programs(self, programs_data: Dict[str, Dict]) -> str:
+    def analyze_programs(self, programs_data: Optional[Dict[str, Dict]] = None) -> str:
         """Анализ программ и создание сравнительной таблицы"""
+        if programs_data is None:
+            # Используем менеджер данных
+            data_manager = get_data_manager()
+            programs_data = data_manager.get_all_programs()
+        
         if not programs_data:
             return "Данные о программах не найдены."
         
@@ -81,8 +87,13 @@ class AIAssistant:
         
         return analysis
     
-    def get_program_recommendation(self, user_background: str, programs_data: Dict[str, Dict]) -> str:
+    def get_program_recommendation(self, user_background: str, programs_data: Optional[Dict[str, Dict]] = None) -> str:
         """Получение рекомендации по выбору программы на основе бэкграунда пользователя"""
+        if programs_data is None:
+            # Используем менеджер данных
+            data_manager = get_data_manager()
+            programs_data = data_manager.get_all_programs()
+        
         if not programs_data:
             return "Не удалось получить данные о программах для анализа."
         
@@ -174,7 +185,7 @@ class AIAssistant:
         
         return result
     
-    def answer_question(self, question: str, programs_data: Dict[str, Dict], user_background: str = "") -> str:
+    def answer_question(self, question: str, programs_data: Dict[str, Dict], user_background: str = "", conversation_history: Optional[List[Dict[str, str]]] = None) -> str:
         """Ответ на вопрос пользователя о программах"""
         question_lower = question.lower()
         
@@ -184,7 +195,8 @@ class AIAssistant:
                 # Генерируем ответ с помощью Llama3 (контекст формируется на стороне сервиса)
                 response = self.llama3_client.analyze_programs(
                     prompt=question,
-                    user_background=user_background
+                    user_background=user_background,
+                    conversation_history=conversation_history
                 )
                 
                 if response:
@@ -201,15 +213,120 @@ class AIAssistant:
         """Форматирование контекста для Llama3"""
         context = "Информация о магистерских программах ИТМО:\n\n"
         
+        # Список служебных полей, которые не являются программами
+        service_fields = {'metadata'}
+        
         for program_key, program_data in programs_data.items():
-            context += f"Программа: {program_data.get('title', program_key.upper())}\n"
-            context += f"Дисциплины: {', '.join(program_data.get('subjects', []))}\n"
-            context += f"Выборные дисциплины: {', '.join(program_data.get('elective_subjects', []))}\n"
-            context += f"Требования: {', '.join(program_data.get('requirements', []))}\n"
-            context += f"Карьера: {', '.join(program_data.get('career_prospects', []))}\n\n"
+            # Пропускаем служебные поля
+            if program_key in service_fields:
+                continue
+            # Основная информация
+            context += f"🎓 Программа: {program_data.get('title', program_key.upper())}\n"
+            context += f"🔗 URL: {program_data.get('url', 'Не указан')}\n"
+            context += f"📝 Описание: {program_data.get('description', 'Описание не предоставлено')}\n"
+            context += f"⏱️ Длительность: {program_data.get('duration', 'Не указана')}\n"
+            context += f"📚 Язык обучения: {program_data.get('language', 'Не указан')}\n"
+            context += f"🎯 Степень: {program_data.get('degree', 'Не указана')}\n"
+            context += f"📋 Направление: {program_data.get('direction', 'Не указано')}\n"
+            context += f"🏛️ Факультет: {program_data.get('faculty', 'Не указан')}\n"
+            context += f"✅ Аккредитация: {'Есть' if program_data.get('has_accreditation', False) else 'Нет'}\n"
+            context += f"🎖️ Военная подготовка: {'Есть' if program_data.get('military_training', False) else 'Нет'}\n\n"
+            
+            # Дисциплины
+            subjects = program_data.get('subjects', [])
+            if subjects:
+                context += f"📖 Основные дисциплины ({len(subjects)} предметов):\n"
+                for subject in subjects[:10]:  # Показываем первые 10 для краткости
+                    context += f"  • {subject}\n"
+                if len(subjects) > 10:
+                    context += f"  ... и еще {len(subjects) - 10} дисциплин\n"
+                context += "\n"
+            
+            # Выборные дисциплины
+            elective_subjects = program_data.get('elective_subjects', [])
+            if elective_subjects:
+                context += f"🎯 Выборные дисциплины ({len(elective_subjects)} предметов):\n"
+                for subject in elective_subjects[:10]:  # Показываем первые 10 для краткости
+                    context += f"  • {subject}\n"
+                if len(elective_subjects) > 10:
+                    context += f"  ... и еще {len(elective_subjects) - 10} дисциплин\n"
+                context += "\n"
+            
+            # Требования
+            requirements = program_data.get('requirements', [])
+            if requirements:
+                context += f"📋 Требования для поступления:\n"
+                for req in requirements:
+                    context += f"  • {req}\n"
+                context += "\n"
+            
+            # Карьерные перспективы
+            career_prospects = program_data.get('career_prospects', [])
+            if career_prospects:
+                context += f"💼 Карьерные перспективы:\n"
+                for career in career_prospects:
+                    context += f"  • {career}\n"
+                context += "\n"
+            
+            # Стоимость обучения
+            education_cost = program_data.get('education_cost', {})
+            if education_cost:
+                rubles = education_cost.get('russian_rubles')
+                if rubles:
+                    context += f"💰 Стоимость обучения: {rubles:,} рублей в год\n\n"
+            
+            # Места для поступления
+            admission_places = program_data.get('admission_places', {})
+            if admission_places:
+                context += f"🎫 Места для поступления:\n"
+                context += f"  • Бюджетные места: {admission_places.get('budget', 0)}\n"
+                context += f"  • Контрактные места: {admission_places.get('contract', 0)}\n"
+                context += f"  • Целевые места: {admission_places.get('target', 0)}\n"
+                context += f"  • Специальная квота: {admission_places.get('special_quota', 0)}\n\n"
+            
+            # Команда
+            team_members = program_data.get('team_members', [])
+            if team_members:
+                context += f"👥 Команда программы:\n"
+                for member in team_members:
+                    first_name = member.get('first_name', '')
+                    last_name = member.get('last_name', '')
+                    if first_name or last_name:
+                        context += f"  • {first_name} {last_name}\n"
+                context += "\n"
+            
+            # Похожие программы
+            similar_programs = program_data.get('similar_programs', [])
+            if similar_programs:
+                context += f"🔗 Похожие программы:\n"
+                for program in similar_programs:
+                    title = program.get('title', '')
+                    if title:
+                        context += f"  • {title}\n"
+                context += "\n"
+            
+            # FAQ
+            faq = program_data.get('faq', [])
+            if faq:
+                context += f"❓ Часто задаваемые вопросы:\n"
+                for i, qa in enumerate(faq[:5], 1):  # Показываем первые 5 вопросов
+                    if len(qa) >= 2:
+                        question = qa[0]
+                        answer = qa[1]
+                        context += f"  {i}. Вопрос: {question}\n"
+                        context += f"     Ответ: {answer[:200]}{'...' if len(answer) > 200 else ''}\n\n"
+                if len(faq) > 5:
+                    context += f"  ... и еще {len(faq) - 5} вопросов\n\n"
+            
+            # Дополнительная информация
+            context += f"📅 Последнее обновление: {program_data.get('last_updated', 'Не указано')}\n"
+            context += f"🔢 Код программы: {program_data.get('program_code', 'Не указан')}\n"
+            context += f"🏷️ Slug программы: {program_data.get('program_slug', 'Не указан')}\n"
+            
+            context += "\n" + "="*80 + "\n\n"
         
         if user_background:
-            context += f"Бэкграунд пользователя: {user_background}\n\n"
+            context += f"👤 Бэкграунд пользователя: {user_background}\n\n"
         
         return context
     
