@@ -3,6 +3,12 @@
 Тестовый файл для проверки функциональности бота
 """
 
+import sys
+import os
+
+# Добавляем путь к src в sys.path
+sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
+
 from parser import ProgramParser
 from ai_assistant import AIAssistant
 import json

@@ -3,6 +3,12 @@
 Демонстрационный скрипт для показа возможностей чат-бота ИТМО
 """
 
+import sys
+import os
+
+# Добавляем путь к src в sys.path
+sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
+
 from ai_assistant import AIAssistant
 from parser import ProgramParser
 import json

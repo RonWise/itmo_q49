@@ -5,22 +5,27 @@
 conda activate mlops
 ```
 
-## 2. Установка зависимостей
+## 2. Переход в папку бота
+```bash
+cd bot
+```
+
+## 3. Установка зависимостей
 ```bash
 pip install -r requirements.txt
 ```
 
-## 3. Демонстрация возможностей
+## 4. Демонстрация возможностей
 ```bash
 python demo.py
 ```
 
-## 4. Тестирование
+## 5. Тестирование
 ```bash
-python test_bot.py
+python tests/test_bot.py
 ```
 
-## 5. Запуск Telegram-бота (опционально)
+## 6. Запуск Telegram-бота (опционально)
 ```bash
 # Создайте .env файл с токеном бота
 cp env_example.txt .env
@@ -46,10 +51,17 @@ python main.py --bot-only
 
 ## 📁 Структура проекта
 
-- `demo.py` - Демонстрация возможностей
-- `test_bot.py` - Тесты функциональности
-- `main.py` - Главный файл запуска
-- `telegram_bot.py` - Telegram-бот
-- `ai_assistant.py` - ИИ-ассистент
-- `parser.py` - Парсер данных
-- `programs_data.json` - Данные о программах
+```
+bot/
+├── src/                    # Исходный код
+│   ├── ai_assistant.py     # ИИ-ассистент
+│   ├── config.py           # Конфигурация
+│   ├── parser.py           # Парсер данных
+│   └── telegram_bot.py     # Telegram-бот
+├── tests/                  # Тесты
+│   └── test_bot.py         # Тесты функциональности
+├── main.py                 # Главный файл запуска
+├── demo.py                 # Демонстрация возможностей
+├── programs_data.json      # Данные о программах
+└── requirements.txt        # Зависимости
+```

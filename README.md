@@ -14,17 +14,25 @@
 
 ```
 itmo_q49/
-├── main.py              # Главный файл запуска
-├── telegram_bot.py      # Telegram-бот
-├── parser.py           # Парсер данных с сайтов
-├── ai_assistant.py     # ИИ-ассистент для анализа
-├── config.py           # Конфигурация
-├── test_bot.py         # Тесты функциональности
-├── demo.py             # Демонстрация возможностей
-├── enhanced_parser.py  # Улучшенный парсер
-├── requirements.txt    # Зависимости
-├── env_example.txt     # Пример переменных окружения
-└── programs_data.json  # Данные о программах
+├── bot/
+│   ├── src/                    # Исходный код
+│   │   ├── __init__.py
+│   │   ├── ai_assistant.py     # ИИ-ассистент для анализа
+│   │   ├── config.py           # Конфигурация
+│   │   ├── parser.py           # Парсер данных с сайтов
+│   │   ├── telegram_bot.py     # Telegram-бот
+│   │   └── enhanced_parser.py  # Улучшенный парсер
+│   ├── tests/                  # Тесты
+│   │   ├── __init__.py
+│   │   └── test_bot.py         # Тесты функциональности
+│   ├── main.py                 # Главный файл запуска
+│   ├── demo.py                 # Демонстрация возможностей
+│   ├── programs_data.json      # Данные о программах
+│   ├── requirements.txt        # Зависимости
+│   └── env_example.txt         # Пример переменных окружения
+├── README.md                   # Документация
+├── QUICKSTART.md              # Краткая инструкция
+└── .gitignore                 # Исключения Git
 ```
 
 ## 🚀 Быстрый старт
@@ -35,6 +43,9 @@ itmo_q49/
 # Активация conda окружения (если используется)
 conda activate mlops
 
+# Переход в папку бота
+cd bot
+
 # Установка зависимостей
 pip install -r requirements.txt
 ```
@@ -42,13 +53,15 @@ pip install -r requirements.txt
 ### 2. Демонстрация возможностей
 
 ```bash
+cd bot
 python demo.py
 ```
 
 ### 3. Тестирование
 
 ```bash
-python test_bot.py
+cd bot
+python tests/test_bot.py
 ```
 
 ### 4. Запуск Telegram-бота (опционально)
@@ -56,6 +69,7 @@ python test_bot.py
 Создайте файл `.env` на основе `env_example.txt` и добавьте токен бота:
 
 ```bash
+cd bot
 cp env_example.txt .env
 # Отредактируйте .env и добавьте TELEGRAM_TOKEN
 python main.py --bot-only
@@ -130,6 +144,8 @@ python main.py --bot-only
 ## 🛠️ Команды запуска
 
 ```bash
+cd bot
+
 # Полный запуск (парсинг + бот)
 python main.py
 
@@ -143,7 +159,7 @@ python main.py --bot-only
 python demo.py
 
 # Тестирование
-python test_bot.py
+python tests/test_bot.py
 ```
 
 ## 📝 Логирование
@@ -166,7 +182,7 @@ MIT License
 При возникновении проблем:
 1. Проверьте логи в `bot.log`
 2. Убедитесь в корректности переменных окружения
-3. Запустите тесты: `python test_bot.py`
+3. Запустите тесты: `python tests/test_bot.py`
 4. Проверьте демонстрацию: `python demo.py`
 
 ## 🎉 Результат
@@ -179,4 +195,5 @@ MIT License
 ✅ **Детальную информацию** о дисциплинах, требованиях и карьере  
 ✅ **Telegram-интерфейс** для удобного взаимодействия  
 ✅ **Локальную логику** без зависимости от внешних API  
-✅ **Расширяемость** для добавления новых программ
+✅ **Расширяемость** для добавления новых программ  
+✅ **Структурированную архитектуру** с разделением на модули
