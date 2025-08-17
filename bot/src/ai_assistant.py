@@ -1,4 +1,5 @@
 import openai
+import os
 from typing import Dict, List, Optional
 import logging
 from config import OPENAI_API_KEY
@@ -14,17 +15,41 @@ class AIAssistant:
         self.llama3_client = None
         self.use_llama3 = False
         
-        # Попытка подключения к Llama3 сервису
-        try:
-            self.llama3_client = Llama3ClientSync()
-            health_check = self.llama3_client.health_check()
-            if health_check.get("status") == "healthy":
-                self.use_llama3 = True
-                logger.info("Llama3 сервис доступен, используем его для генерации")
-            else:
-                logger.warning("Llama3 сервис недоступен, используем локальную логику")
-        except Exception as e:
-            logger.warning(f"Не удалось подключиться к Llama3 сервису: {e}")
+        # Попытка подключения к Llama3 сервису с retry
+        self._try_connect_llama3()
+        
+        # Fallback на OpenAI
+        if OPENAI_API_KEY:
+            openai.api_key = OPENAI_API_KEY
+            logger.info("OpenAI API доступен как fallback")
+        else:
+            logger.warning("OPENAI_API_KEY не установлен. Используется только локальная логика.")
+    
+    def _try_connect_llama3(self, max_retries=3, delay=5):
+        """Попытка подключения к Llama3 сервису с retry"""
+        import time
+        
+        # Получаем URL из переменной окружения или используем дефолтный
+        llama3_url = os.getenv("LLAMA3_SERVICE_URL", "http://localhost:8003")
+        
+        for attempt in range(max_retries):
+            try:
+                self.llama3_client = Llama3ClientSync(base_url=llama3_url)
+                health_check = self.llama3_client.health_check()
+                if health_check.get("status") == "healthy":
+                    self.use_llama3 = True
+                    logger.info("Llama3 сервис доступен, используем его для генерации")
+                    return
+                else:
+                    logger.warning(f"Llama3 сервис недоступен (попытка {attempt + 1}/{max_retries})")
+            except Exception as e:
+                logger.warning(f"Не удалось подключиться к Llama3 сервису (попытка {attempt + 1}/{max_retries}): {e}")
+            
+            if attempt < max_retries - 1:
+                logger.info(f"Повторная попытка подключения через {delay} секунд...")
+                time.sleep(delay)
+        
+        logger.warning("Llama3 сервис недоступен после всех попыток, используем локальную логику")
         
         # Fallback на OpenAI
         if OPENAI_API_KEY:
@@ -156,13 +181,10 @@ class AIAssistant:
         # Если доступен Llama3, используем его для генерации ответов
         if self.use_llama3 and self.llama3_client:
             try:
-                # Формируем контекст с данными программ
-                context = self._format_programs_context(programs_data, user_background)
-                
-                # Генерируем ответ с помощью Llama3
+                # Генерируем ответ с помощью Llama3 (контекст формируется на стороне сервиса)
                 response = self.llama3_client.analyze_programs(
                     prompt=question,
-                    context=context
+                    user_background=user_background
                 )
                 
                 if response:

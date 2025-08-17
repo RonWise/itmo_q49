@@ -18,12 +18,9 @@ for i in {1..30}; do
     sleep 2
 done
 
-# Загрузка модели llama3:instruct если не загружена
-echo "Проверка модели llama3:instruct..."
-if ! curl -s http://localhost:11434/api/tags | grep -q "llama3:instruct"; then
-    echo "Загрузка модели llama3:instruct..."
-    /bin/ollama pull llama3:instruct
-fi
+# Загрузка моделей из конфигурации
+echo "Загрузка настроенных моделей..."
+python3 scripts/init_models.py
 
 # Запуск FastAPI сервиса
 echo "Запуск Llama3 Service..."

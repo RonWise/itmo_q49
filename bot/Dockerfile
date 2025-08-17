@@ -8,17 +8,16 @@ RUN apt-get update && apt-get install -y \
 # Создание рабочей директории
 WORKDIR /app
 
-# Копирование файлов зависимостей
+# Копирование файлов зависимостей (отдельно для лучшего кэширования)
 COPY requirements.txt .
 
-# Установка зависимостей Python
+# Установка зависимостей Python (кэшируется отдельно)
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Копирование исходного кода
+# Копирование исходного кода (после установки зависимостей)
 COPY src/ ./src/
 COPY main.py .
 COPY demo.py .
-COPY programs_data.json .
 
 # Создание директории для логов
 RUN mkdir -p logs

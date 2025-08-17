@@ -31,7 +31,7 @@ def parse_data_only():
     parser = ProgramParser()
     programs_data = parser.parse_all_programs()
     parser.save_programs_data(programs_data)
-    print("✅ Парсинг завершен! Данные сохранены в programs_data.json")
+    print("✅ Парсинг завершен! Данные сохранены в data/programs_data.json")
 
 def run_bot():
     """Запуск Telegram-бота"""

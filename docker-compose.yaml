@@ -1,22 +1,17 @@
-version: '3.8'
-
 services:
-  # Llama3 Service
-  llama3_service:
+  # Ollama Service
+  ollama:
     build:
-      context: ./services/llama3_service
+      context: ./services/ollama
       dockerfile: Dockerfile
-    image: itmo-llama3-service:latest
-    container_name: itmo_llama3_service
+    image: itmo-ollama:latest
+    container_name: itmo_ollama
     ports:
-      - "8003:8003"  # FastAPI сервис
       - "11434:11434"  # Ollama API
     volumes:
       - ollama_models:/root/.ollama
-      - ./services/llama3_service/logs:/app/logs
     environment:
       - OLLAMA_ORIGINS=*
-      - OLLAMA_HOST=http://localhost:11434
     deploy:
       resources:
         reservations:
@@ -25,14 +20,43 @@ services:
               count: 1
               capabilities: [gpu]
     healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:11434/api/tags"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - itmo-network
+
+  # Llama3 Service
+  llama3_service:
+    build:
+      context: ./services/llama3_service
+      target: development
+      dockerfile: Dockerfile
+    image: itmo-llama3-service:latest
+    container_name: itmo_llama3_service
+    ports:
+      - "8003:8003"  # FastAPI сервис
+    volumes:
+      - ./services/llama3_service:/app
+      - ./services/llama3_service/logs:/app/logs
+      - ./data:/app/data
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - DEFAULT_MODEL=${DEFAULT_MODEL:-llama3:8b-instruct-q4_0}
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - itmo-network
+    healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 120s
+      start_period: 60s
     restart: unless-stopped
-    networks:
-      - itmo-network
 
   # Telegram Bot
   telegram_bot:
@@ -46,6 +70,7 @@ services:
     volumes:
       - ./bot:/app
       - ./bot/logs:/app/logs
+      - ./data:/app/data
     environment:
       - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
       - OPENAI_API_KEY=${OPENAI_API_KEY}

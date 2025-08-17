@@ -1,34 +1,60 @@
-FROM ollama/ollama:latest
+# Используем BuildKit для лучшего кэширования
+# syntax=docker/dockerfile:1.4
 
-# Установка дополнительных инструментов
-USER root
+FROM python:3.11-slim as base
+
+# Устанавливаем системные зависимости
 RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
     curl \
-    python3 \
-    python3-pip \
-    python3-venv \
     && rm -rf /var/lib/apt/lists/*
 
-# Создание рабочей директории
+# Создаем пользователя для безопасности
+RUN useradd --create-home --shell /bin/bash app
+
+# Устанавливаем рабочую директорию
 WORKDIR /app
 
-# Копирование файлов сервиса
+# Копируем только requirements.txt сначала для лучшего кэширования
 COPY requirements.txt .
-COPY main.py .
-COPY scripts/ ./scripts/
 
-# Установка зависимостей Python
-RUN pip3 install -r requirements.txt
+# Устанавливаем Python зависимости с кэшированием
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --no-cache-dir -r requirements.txt
 
-# Создание скрипта для запуска
-COPY start.sh .
-RUN chmod +x start.sh
+# ===== DEVELOPMENT STAGE =====
+FROM base as development
 
-# Возврат к пользователю ollama
-USER ollama
+# В development режиме код монтируется как volume
+# Поэтому просто копируем минимальные файлы
+COPY . .
 
-# Экспорт портов
-EXPOSE 11434 8003
+# Создаем директорию для логов
+RUN mkdir -p /app/logs
 
-# Запуск сервиса
-CMD ["./start.sh"]
+# Меняем владельца файлов
+RUN chown -R app:app /app
+USER app
+
+# Открываем порт
+EXPOSE 8003
+
+# Запускаем приложение в development режиме
+CMD ["python3", "main.py"]
+
+# ===== PRODUCTION STAGE =====
+FROM base as production
+
+# Копируем код приложения
+COPY . .
+
+# Меняем владельца файлов
+RUN chown -R app:app /app
+USER app
+
+# Открываем порт
+EXPOSE 8003
+
+# Запускаем приложение в production режиме
+CMD ["python3", "main.py"]

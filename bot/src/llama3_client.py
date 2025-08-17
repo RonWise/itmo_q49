@@ -60,13 +60,13 @@ class Llama3Client:
     async def analyze_programs(self, 
                              prompt: str, 
                              model: str = "llama3:instruct",
-                             context: Optional[str] = None) -> Optional[str]:
+                             user_background: str = "") -> Optional[str]:
         """Анализ программ магистратуры"""
         try:
             payload = {
                 "prompt": prompt,
                 "model": model,
-                "context": context
+                "user_background": user_background
             }
             
             response = await self.client.post(f"{self.base_url}/analyze_programs", json=payload)
@@ -137,7 +137,7 @@ class Llama3ClientSync:
     
     def generate_text(self, 
                      prompt: str, 
-                     model: str = "llama3:instruct",
+                     model: str = "llama3:8b-instruct-q4_0",
                      max_tokens: int = 2048,
                      temperature: float = 0.7,
                      context: Optional[str] = None) -> Optional[str]:
@@ -166,14 +166,14 @@ class Llama3ClientSync:
     
     def analyze_programs(self, 
                         prompt: str, 
-                        model: str = "llama3:instruct",
-                        context: Optional[str] = None) -> Optional[str]:
+                        model: str = "llama3:8b-instruct-q4_0",
+                        user_background: str = "") -> Optional[str]:
         """Анализ программ магистратуры"""
         try:
             payload = {
                 "prompt": prompt,
                 "model": model,
-                "context": context
+                "user_background": user_background
             }
             
             response = self.client.post(f"{self.base_url}/analyze_programs", json=payload)

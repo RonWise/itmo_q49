@@ -161,17 +161,20 @@ class ProgramParser:
         
         return programs_data
     
-    def save_programs_data(self, programs_data: Dict[str, Dict], filename: str = 'programs_data.json'):
+    def save_programs_data(self, programs_data: Dict[str, Dict], filename: str = '../data/programs_data.json'):
         """Сохранение данных программ в файл"""
         import json
+        import os
         try:
+            # Создаем директорию если не существует
+            os.makedirs(os.path.dirname(filename), exist_ok=True)
             with open(filename, 'w', encoding='utf-8') as f:
                 json.dump(programs_data, f, ensure_ascii=False, indent=2)
             logger.info(f"Данные сохранены в {filename}")
         except Exception as e:
             logger.error(f"Ошибка при сохранении данных: {e}")
     
-    def load_programs_data(self, filename: str = 'programs_data.json') -> Dict[str, Dict]:
+    def load_programs_data(self, filename: str = '../data/programs_data.json') -> Dict[str, Dict]:
         """Загрузка данных программ из файла"""
         import json
         try:

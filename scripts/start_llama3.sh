@@ -2,15 +2,12 @@
 
 echo "🚀 Запуск Llama3 сервиса..."
 
-# Переход в директорию сервиса
-cd services/llama3_service
-
 # Сборка и запуск контейнера
 echo "📦 Сборка Docker образа..."
-docker-compose build
+docker-compose build llama3_service
 
 echo "🔧 Запуск сервиса..."
-docker-compose up -d
+docker-compose up -d llama3_service
 
 echo "⏳ Ожидание запуска сервиса..."
 sleep 30
