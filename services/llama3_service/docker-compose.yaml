@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  llama3_service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: itmo-llama3-service:latest
+    container_name: itmo_llama3_service
+    ports:
+      - "8003:8003"  # FastAPI сервис
+      - "11434:11434"  # Ollama API
+    volumes:
+      - ollama_models:/root/.ollama
+      - ./logs:/app/logs
+    environment:
+      - OLLAMA_ORIGINS=*
+      - OLLAMA_HOST=http://localhost:11434
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    restart: unless-stopped
+    networks:
+      - itmo-network
+
+volumes:
+  ollama_models:
+    driver: local
+
+networks:
+  itmo-network:
+    driver: bridge

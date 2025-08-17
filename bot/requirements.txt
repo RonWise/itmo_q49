@@ -7,3 +7,5 @@ pandas==2.1.4
 lxml==4.9.3
 aiohttp==3.9.1
 asyncio
+httpx==0.25.2
+loguru==0.7.2

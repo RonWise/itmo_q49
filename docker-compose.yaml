@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  # Llama3 Service
+  llama3_service:
+    build:
+      context: ./services/llama3_service
+      dockerfile: Dockerfile
+    image: itmo-llama3-service:latest
+    container_name: itmo_llama3_service
+    ports:
+      - "8003:8003"  # FastAPI сервис
+      - "11434:11434"  # Ollama API
+    volumes:
+      - ollama_models:/root/.ollama
+      - ./services/llama3_service/logs:/app/logs
+    environment:
+      - OLLAMA_ORIGINS=*
+      - OLLAMA_HOST=http://localhost:11434
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    restart: unless-stopped
+    networks:
+      - itmo-network
+
+  # Telegram Bot
+  telegram_bot:
+    build:
+      context: ./bot
+      dockerfile: Dockerfile
+    image: itmo-telegram-bot:latest
+    container_name: itmo_telegram_bot
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./bot:/app
+      - ./bot/logs:/app/logs
+    environment:
+      - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - LLAMA3_SERVICE_URL=http://llama3_service:8003
+    depends_on:
+      llama3_service:
+        condition: service_healthy
+    networks:
+      - itmo-network
+    restart: unless-stopped
+
+volumes:
+  ollama_models:
+    driver: local
+
+networks:
+  itmo-network:
+    driver: bridge

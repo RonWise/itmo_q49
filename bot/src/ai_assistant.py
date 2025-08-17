@@ -2,6 +2,7 @@ import openai
 from typing import Dict, List, Optional
 import logging
 from config import OPENAI_API_KEY
+from llama3_client import Llama3ClientSync
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -10,10 +11,27 @@ class AIAssistant:
     """ИИ-ассистент для анализа программ и генерации рекомендаций"""
     
     def __init__(self):
+        self.llama3_client = None
+        self.use_llama3 = False
+        
+        # Попытка подключения к Llama3 сервису
+        try:
+            self.llama3_client = Llama3ClientSync()
+            health_check = self.llama3_client.health_check()
+            if health_check.get("status") == "healthy":
+                self.use_llama3 = True
+                logger.info("Llama3 сервис доступен, используем его для генерации")
+            else:
+                logger.warning("Llama3 сервис недоступен, используем локальную логику")
+        except Exception as e:
+            logger.warning(f"Не удалось подключиться к Llama3 сервису: {e}")
+        
+        # Fallback на OpenAI
         if OPENAI_API_KEY:
             openai.api_key = OPENAI_API_KEY
+            logger.info("OpenAI API доступен как fallback")
         else:
-            logger.warning("OPENAI_API_KEY не установлен. Используется локальная логика.")
+            logger.warning("OPENAI_API_KEY не установлен. Используется только локальная логика.")
     
     def analyze_programs(self, programs_data: Dict[str, Dict]) -> str:
         """Анализ программ и создание сравнительной таблицы"""
@@ -135,6 +153,46 @@ class AIAssistant:
         """Ответ на вопрос пользователя о программах"""
         question_lower = question.lower()
         
+        # Если доступен Llama3, используем его для генерации ответов
+        if self.use_llama3 and self.llama3_client:
+            try:
+                # Формируем контекст с данными программ
+                context = self._format_programs_context(programs_data, user_background)
+                
+                # Генерируем ответ с помощью Llama3
+                response = self.llama3_client.analyze_programs(
+                    prompt=question,
+                    context=context
+                )
+                
+                if response:
+                    return response
+                else:
+                    logger.warning("Llama3 не смог сгенерировать ответ, используем локальную логику")
+            except Exception as e:
+                logger.error(f"Ошибка при использовании Llama3: {e}")
+        
+        # Fallback на локальную логику
+        return self._answer_with_local_logic(question_lower, programs_data, user_background)
+    
+    def _format_programs_context(self, programs_data: Dict[str, Dict], user_background: str) -> str:
+        """Форматирование контекста для Llama3"""
+        context = "Информация о магистерских программах ИТМО:\n\n"
+        
+        for program_key, program_data in programs_data.items():
+            context += f"Программа: {program_data.get('title', program_key.upper())}\n"
+            context += f"Дисциплины: {', '.join(program_data.get('subjects', []))}\n"
+            context += f"Выборные дисциплины: {', '.join(program_data.get('elective_subjects', []))}\n"
+            context += f"Требования: {', '.join(program_data.get('requirements', []))}\n"
+            context += f"Карьера: {', '.join(program_data.get('career_prospects', []))}\n\n"
+        
+        if user_background:
+            context += f"Бэкграунд пользователя: {user_background}\n\n"
+        
+        return context
+    
+    def _answer_with_local_logic(self, question_lower: str, programs_data: Dict[str, Dict], user_background: str) -> str:
+        """Ответ с использованием локальной логики"""
         # Определение типа вопроса
         if any(keyword in question_lower for keyword in ['сравнить', 'разница', 'отличия']):
             return self.analyze_programs(programs_data)
